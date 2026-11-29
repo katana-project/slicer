@@ -513,7 +513,8 @@
     "modal.usages.subtitle": "of {0}",
     "modal.usages.subtitle.none": "No element at this location.",
     "modal.usages.info": "{0} usage(s) found.",
-    "modal.hierarchy.title": "Type descendants",
+    "modal.hierarchy.title": "Element descendants",
     "modal.hierarchy.subtitle": "of {0}",
-    "modal.hierarchy.subtitle.none": "No type at this location."
+    "modal.hierarchy.subtitle.none": "No type at this location.",
+    "modal.hierarchy.no-impl": "<no implementation>"
 }

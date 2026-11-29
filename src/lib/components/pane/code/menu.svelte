@@ -81,7 +81,7 @@
             ? `${declDetail.owner} ${declDetail.name} ${declDetail.descriptor}`
             : (typeDetail?.className ?? null)
     );
-    let usagesPrettyName = $derived(
+    let refPrettyName = $derived(
         declDetail?.name
             ? `${prettyInternalName(declDetail.owner!, true)}.${declDetail.name}${declDetail.type === "field" ? `: ${prettyJavaType(declDetail.descriptor!, true)}` : prettyMethodDesc(declDetail.descriptor!, true)}`
             : typeDetail?.className
@@ -90,7 +90,11 @@
     );
 
     let hierarchyOpen = $state(false);
-    let hasGraphNode = $derived($inheritanceGraph[typeDetail?.className ?? ""] !== undefined);
+    let hierarchyName = $derived(
+        declDetail?.name ? `${declDetail.name} ${declDetail.descriptor}` : (typeDetail?.className ?? null)
+    );
+
+    let hasGraphNode = $derived($inheritanceGraph[declDetail?.owner ?? typeDetail?.className ?? ""] !== undefined);
 </script>
 
 <ContextMenuContent class="min-w-54">
@@ -117,7 +121,7 @@
     <ContextMenuItem
         inset
         class="flex justify-between gap-5"
-        disabled={!typeDetail || !hasGraphNode}
+        disabled={!hasGraphNode}
         onclick={() => (hierarchyOpen = true)}
     >
         {$t("pane.code.menu.reference.implementations")}
@@ -159,7 +163,7 @@
 <FloatingModal
     bind:open={usagesOpen}
     title={$t("modal.usages.title")}
-    subtitle={$t(usagesName ? "modal.usages.subtitle" : "modal.usages.subtitle.none", usagesPrettyName ?? "")}
+    subtitle={$t(usagesName ? "modal.usages.subtitle" : "modal.usages.subtitle.none", refPrettyName ?? "")}
     initialPosition={mousePosition}
 >
     <UsagesContent
@@ -174,11 +178,13 @@
 <FloatingModal
     bind:open={hierarchyOpen}
     title={$t("modal.hierarchy.title")}
-    subtitle={$t(
-        typeDetail?.className ? "modal.hierarchy.subtitle" : "modal.hierarchy.subtitle.none",
-        prettyInternalName(typeDetail?.className || "")
-    )}
+    subtitle={$t(hierarchyName ? "modal.hierarchy.subtitle" : "modal.hierarchy.subtitle.none", refPrettyName ?? "")}
     initialPosition={mousePosition}
 >
-    <HierarchyContent bind:open={hierarchyOpen} name={typeDetail?.className ?? null} {handler} />
+    <HierarchyContent
+        bind:open={hierarchyOpen}
+        name={declDetail?.owner ?? typeDetail?.className ?? null}
+        member={declDetail?.name ? `${declDetail.name} ${declDetail.descriptor}` : null}
+        {handler}
+    />
 </FloatingModal>
