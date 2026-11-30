@@ -17,7 +17,7 @@
     "menu.root.prefs": "Nastavení",
     "menu.file": "Soubor",
     "menu.file.open": "Otevřít",
-    "menu.file.open-directory": "Open directory",
+    "menu.file.add-directory": "Open directory",
     "menu.file.add": "Přidat",
     "menu.file.add-url": "Přidat z URL",
     "menu.file.clear": "Vymazat vše",
@@ -271,6 +271,7 @@
     "pane.prefs.section.navigation": "Navigace",
     "pane.prefs.navigation.desc": "Vyberte tlačítko zkratky a poté stiskněte kombinaci kláves s alespoň jedním modifikátorem.",
     "pane.prefs.navigation.load": "Otevřít soubory",
+    "pane.prefs.navigation.add-directory": "Open directory",
     "pane.prefs.navigation.add": "Přidat soubory",
     "pane.prefs.navigation.close": "Zavřít aktuální kartu",
     "pane.prefs.navigation.export": "Exportovat aktuální kartu",
@@ -512,11 +513,12 @@
     "modal.pin": "Připnout",
     "modal.unpin": "Odepnout",
     "modal.close": "Zavřít",
-    "modal.usages.title": "Použití typu",
+    "modal.usages.title": "Element usages",
     "modal.usages.subtitle": "{0}",
-    "modal.usages.subtitle.none": "Na tomto místě není žádný typ.",
+    "modal.usages.subtitle.none": "No element at this location.",
     "modal.usages.info": "Nalezeno {0} použití.",
-    "modal.hierarchy.title": "Potomci typu",
+    "modal.hierarchy.title": "Element descendants",
     "modal.hierarchy.subtitle": "{0}",
-    "modal.hierarchy.subtitle.none": "Na tomto místě není žádný typ."
+    "modal.hierarchy.subtitle.none": "Na tomto místě není žádný typ.",
+    "modal.hierarchy.no-impl": "<no implementation>"
 }
