@@ -1,8 +1,15 @@
 [
     {
+        "date": "2026-11-30",
+        "summary": "Added contextual navigation for member declarations in the code view.",
+        "description": "When hovering over a member declaration in the code view, a tooltip with the member's name and type is displayed, and 'Find usages' and 'Go to declaration' context menu buttons now consider these declarations. If you run into issues with a particular Java source file, please report it to the issue tracker.",
+        "url": "commit:324aaabc0ca5e6676a05dcbfe54c4392fc353676"
+    },
+    {
         "date": "2026-11-22",
         "summary": "Added a selector for the integrated JDK version and a command for searching in its classes.",
-        "description": "A new option for selecting the integrated JDK version (as opposed to a yes/no that was there previously) has been added to the workspace settings, and a new command for searching in the integrated JDK classes has been added to the command palette. Might be useful for users who want to explore the JDK classes :)"
+        "description": "A new option for selecting the integrated JDK version (as opposed to a yes/no that was there previously) has been added to the workspace settings, and a new command for searching in the integrated JDK classes has been added to the command palette. Might be useful for users who want to explore the JDK classes :)",
+        "url": "commit:cfb1d7d3301dcdf34e7a642ba101cdc8febf2117"
     },
     {
         "date": "2026-11-20",
