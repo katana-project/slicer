@@ -5,19 +5,38 @@
     import type { EventHandler } from "$lib/event";
     import { cn } from "$lib/components/utils";
     import { inheritanceGraph, type IGraphNode, IGraphNodeType, WalkDirection } from "$lib/workspace/analysis/graph";
-    import { prettyInternalName } from "$lib/utils";
+    import { prettyInternalName, prettyJavaType, prettyMethodDesc } from "$lib/utils";
     import { SvelteSet } from "svelte/reactivity";
+    import type { Member } from "@katana-project/asm";
+    import { t } from "$lib/i18n";
+    import { memberEntry } from "$lib/workspace";
 
     interface Props {
         open: boolean;
         name: string | null;
+        member: string | null; // "<name> <descriptor>"
         handler: EventHandler;
     }
 
-    let { open = $bindable(), name, handler }: Props = $props();
+    let { open = $bindable(), name, member, handler }: Props = $props();
     let data = $derived(open && name ? ($inheritanceGraph[name] ?? null) : null);
+    let isMethod = $derived(member?.includes(" (") && member?.includes(")"));
 
-    let rows = $derived(data?.walk(WalkDirection.DOWN, (node, level) => ({ node, level })) ?? []);
+    let rows = $derived(
+        data?.walk(WalkDirection.DOWN, (node, level) => {
+            const classNode = node.entry?.node;
+            if (member && classNode) {
+                const memberData = (isMethod ? classNode.methods : classNode.fields).find(
+                    (m) => `${m.name.string} ${m.type.string}` === member
+                );
+                if (memberData) {
+                    return { node, level, member: memberData };
+                }
+            }
+
+            return { node, level };
+        }) ?? []
+    );
 
     let collapsed = $state(new SvelteSet<number>());
     $effect(() => {
@@ -27,7 +46,7 @@
     });
 
     let visibleRows = $derived.by(() => {
-        const result: Array<{ node: IGraphNode; level: number; index: number }> = [];
+        const result: Array<{ node: IGraphNode; level: number; index: number; member?: Member }> = [];
 
         const stack: number[] = []; // stack of parent indices that are visible
         for (let i = 0; i < rows.length; i++) {
@@ -60,7 +79,7 @@
 {#if data}
     <div class="flex h-full min-h-0 flex-1 flex-col">
         <VList data={visibleRows} class="h-full overflow-x-hidden p-2">
-            {#snippet children({ node, level, index })}
+            {#snippet children({ node, level, index, member: rowMember })}
                 {@const hasChildren = node.subClasses.length > 0 || node.implementations.length > 0}
 
                 {@const Chevron = collapsed.has(index) ? ChevronRight : ChevronDown}
@@ -70,19 +89,23 @@
                       ? { icon: Interface }
                       : { icon: Class }}
 
+                {@const actualEntry = member
+                    ? rowMember && isMethod
+                        ? memberEntry(node.entry!, rowMember)
+                        : null
+                    : node.entry}
                 <div
                     role="button"
                     tabindex="-1"
                     ondblclick={() => {
-                        const entry = node.entry;
-                        if (entry) {
+                        if (actualEntry) {
+                            handler.open(actualEntry);
                             open = false;
-                            handler.open(entry);
                         }
                     }}
                     class={cn(
                         "hover:bg-accent/50 focus:bg-accent flex w-full cursor-pointer items-center gap-1 rounded-sm px-1 py-0.5 text-left text-sm transition-colors",
-                        node.entry || "cursor-not-allowed"
+                        actualEntry || "cursor-not-allowed"
                     )}
                     style="padding-left: {level * 16 + 4}px;"
                 >
@@ -104,12 +127,26 @@
                         <Icon class={cn("h-4 w-4", iconClasses)} />
                     </span>
 
-                    <span class={cn("text-foreground shrink-0 truncate font-medium", node.entry || "text-destructive")}>
-                        {prettyInternalName(node.name.split("/").pop() || "")}
+                    <span
+                        class={cn("text-foreground shrink-0 truncate font-medium", actualEntry || "text-destructive")}
+                    >
+                        {prettyInternalName(node.name, true)}
                     </span>
-                    <span class="text-muted-foreground ml-1 truncate text-xs">
-                        {prettyInternalName(node.name)}
-                    </span>
+                    {#if member}
+                        <span class="text-muted-foreground ml-1 truncate text-xs">
+                            {#if rowMember}
+                                {rowMember.name.string}{isMethod
+                                    ? prettyMethodDesc(rowMember.type.string, true)
+                                    : `: ${prettyJavaType(rowMember.type.string, true)}`}
+                            {:else}
+                                {$t("modal.hierarchy.no-impl")}
+                            {/if}
+                        </span>
+                    {:else}
+                        <span class="text-muted-foreground ml-1 truncate text-xs">
+                            {prettyInternalName(node.name)}
+                        </span>
+                    {/if}
                 </div>
             {/snippet}
         </VList>
