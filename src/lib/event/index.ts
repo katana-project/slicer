@@ -1,7 +1,7 @@
 import type { Disassembler } from "$lib/disasm";
 import type { MappingType } from "$lib/reader/mappings";
 import type { ProtoScript } from "$lib/script";
-import type { Tab, TabDefinition, TabPosition, TabType, TabTypeOrDynamic } from "$lib/tab";
+import type { Tab, TabDefinition, TabPosition, TabTypeOrDynamic } from "$lib/tab";
 import type { Entry } from "$lib/workspace";
 import type { Data } from "$lib/workspace/data";
 import { writable } from "svelte/store";
@@ -12,6 +12,7 @@ type Awaitable<T> = T | PromiseLike<T>;
 export interface EventHandler {
     load(): Awaitable<void>;
     add(files?: File[]): Awaitable<void>;
+    addDirectory(): Awaitable<void>;
     addRemote(url: string): Awaitable<void>;
     clear(): Awaitable<void>;
     open(entry: Entry, tabType?: TabTypeOrDynamic): Awaitable<void>;

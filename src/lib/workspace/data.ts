@@ -58,11 +58,11 @@ export interface FileData extends Data {
     file: File;
 }
 
-export const fileData = (file: File): FileData => {
+export const fileData = (file: File, name: string = file.name): FileData => {
     return {
         type: DataType.FILE,
-        name: file.name,
-        file: file,
+        name,
+        file,
         size: file.size,
         lastModified: new Date(file.lastModified),
         stream(): Promise<ReadableStream<Uint8Array>> {

@@ -59,13 +59,14 @@ import {
     loadFile,
     loadRemote,
     type LoadResult,
+    load as loadWs,
     loadZip,
     readDeferred,
     remove as removeWs,
     ZIP_EXTENSIONS,
 } from "$lib/workspace";
 import { mappings } from "$lib/workspace/analysis/mapping";
-import { type Data, download, memoryData, textMemoryData } from "$lib/workspace/data";
+import { type Data, download, fileData, memoryData, textMemoryData } from "$lib/workspace/data";
 import { getExtension as getMappingsExtension, write as writeMappings } from "$lib/writer/mappings";
 import { Channel } from "queueable";
 import { toast } from "svelte-sonner";
@@ -125,6 +126,23 @@ const dismissToast = (key: string) => {
 
         return $dismissedToasts;
     });
+};
+
+const dirHandleToFiles = async (dirHandle: FileSystemDirectoryHandle): Promise<Map<string, File>> => {
+    const files = new Map<string, File>();
+
+    for await (const [name, handle] of dirHandle.entries()) {
+        if (handle.kind === "file") {
+            files.set(name, await handle.getFile());
+        } else if (handle.kind === "directory") {
+            const subFiles = await dirHandleToFiles(handle);
+            for (const [subName, subFile] of subFiles) {
+                files.set(`${name}/${subName}`, subFile);
+            }
+        }
+    }
+
+    return files;
 };
 
 export default {
@@ -201,6 +219,36 @@ export default {
             results.flatMap((r) => r.result),
             (r) => r.created
         );
+        await toastAdd(created, skipped, time);
+    },
+    async addDirectory(): Promise<void> {
+        if (!("showDirectoryPicker" in window)) {
+            toast.error(tl("toast.error.title.generic"), {
+                description: tl("toast.error.directory-picker.unsupported"),
+            });
+            return;
+        }
+
+        let dirHandle: FileSystemDirectoryHandle;
+        try {
+            dirHandle = await (window as any).showDirectoryPicker();
+        } catch (e) {
+            toast.error(tl("toast.error.title.generic"), {
+                description: tl("toast.error.directory-picker.denied"),
+            });
+            return;
+        }
+
+        const files = await dirHandleToFiles(dirHandle);
+        if (files.size === 0) {
+            return;
+        }
+
+        const { result, time } = await recordTimed("task.add", dirHandle.name, () => {
+            return loadWs(...Array.from(files.entries()).map(([name, file]) => fileData(file, name)));
+        });
+
+        const [created, skipped] = partition(result, (r) => r.created);
         await toastAdd(created, skipped, time);
     },
     async addRemote(url: string): Promise<void> {
