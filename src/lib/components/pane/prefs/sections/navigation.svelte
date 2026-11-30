@@ -19,8 +19,10 @@
     let recording = $state<ShortcutActionType | null>(null);
     let conflict = $state(false);
 
-    const bindingFor = (action: ShortcutAction): ShortcutBinding | null => {
-        return $shortcutBindings[action.type] === undefined ? (action.binding ?? null) : $shortcutBindings[action.type];
+    const bindingFor = (action: ShortcutAction): ShortcutBinding | undefined => {
+        return $shortcutBindings[action.type] === undefined
+            ? action.binding
+            : ($shortcutBindings[action.type] ?? undefined);
     };
 
     const recordShortcut = (e: KeyboardEvent, id: ShortcutActionType): void => {

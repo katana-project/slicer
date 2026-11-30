@@ -32,6 +32,14 @@ export const actions = writable<ShortcutAction[]>([
         },
     },
     {
+        type: "add-directory",
+        label: "pane.prefs.navigation.add-directory",
+        run: async () => {
+            const { handler } = await import("$lib/event");
+            await get(handler).addDirectory();
+        },
+    },
+    {
         type: "add",
         label: "pane.prefs.navigation.add",
         binding: { key: "o", modifier: Modifier.CTRL | Modifier.SHIFT },

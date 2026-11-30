@@ -226,7 +226,8 @@
                     <Shortcut action="load" />
                 </MenubarItem>
                 <MenubarItem onclick={() => handler.addDirectory()} disabled={!("showDirectoryPicker" in window)}>
-                    {$t("menu.file.open-directory")}
+                    {$t("menu.file.add-directory")}
+                    <Shortcut action="add-directory" />
                 </MenubarItem>
                 <MenubarItem onclick={() => handler.add()}>
                     {$t("menu.file.add")}
