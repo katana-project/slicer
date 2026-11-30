@@ -17,7 +17,7 @@
     "menu.root.prefs": "Einstellungen",
     "menu.file": "Datei",
     "menu.file.open": "Öffnen",
-    "menu.file.open-directory": "Open directory",
+    "menu.file.add-directory": "Open directory",
     "menu.file.add": "Hinzufügen",
     "menu.file.add-url": "Von URL hinzufügen",
     "menu.file.clear": "Alles löschen",
@@ -271,6 +271,7 @@
     "pane.prefs.section.navigation": "Navigation",
     "pane.prefs.navigation.desc": "Wählen Sie eine Tastenkombination aus und drücken Sie eine Tastenkombination mit mindestens einem Modifikator.",
     "pane.prefs.navigation.load": "Dateien öffnen",
+    "pane.prefs.navigation.add-directory": "Open directory",
     "pane.prefs.navigation.add": "Dateien hinzufügen",
     "pane.prefs.navigation.close": "Aktuellen Tab schließen",
     "pane.prefs.navigation.export": "Aktuellen Tab exportieren",
@@ -512,11 +513,12 @@
     "modal.pin": "Anheften",
     "modal.unpin": "Lösen",
     "modal.close": "Schließen",
-    "modal.usages.title": "Typnutzung",
+    "modal.usages.title": "Element usages",
     "modal.usages.subtitle": "von {0}",
-    "modal.usages.subtitle.none": "Kein Typ an diesem Ort.",
+    "modal.usages.subtitle.none": "No element at this location.",
     "modal.usages.info": "{0} Nutzung(en) gefunden.",
-    "modal.hierarchy.title": "Typnachkommen",
+    "modal.hierarchy.title": "Element descendants",
     "modal.hierarchy.subtitle": "von {0}",
-    "modal.hierarchy.subtitle.none": "Kein Typ an diesem Ort."
+    "modal.hierarchy.subtitle.none": "Kein Typ an diesem Ort.",
+    "modal.hierarchy.no-impl": "<no implementation>"
 }
