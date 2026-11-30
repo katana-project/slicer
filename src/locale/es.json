@@ -17,7 +17,7 @@
     "menu.root.prefs": "Preferencias",
     "menu.file": "Archivo",
     "menu.file.open": "Abrir",
-    "menu.file.open-directory": "Open directory",
+    "menu.file.add-directory": "Open directory",
     "menu.file.add": "Añadir",
     "menu.file.add-url": "Añadir desde URL",
     "menu.file.clear": "Borrar todo",
@@ -271,6 +271,7 @@
     "pane.prefs.section.navigation": "Navigation",
     "pane.prefs.navigation.desc": "Choose a shortcut button, then press a key combination with at least one modifier.",
     "pane.prefs.navigation.load": "Open files",
+    "pane.prefs.navigation.add-directory": "Open directory",
     "pane.prefs.navigation.add": "Add files",
     "pane.prefs.navigation.close": "Close current tab",
     "pane.prefs.navigation.export": "Export current tab",
@@ -512,11 +513,12 @@
     "modal.pin": "Anclar",
     "modal.unpin": "Desanclar",
     "modal.close": "Cerrar",
-    "modal.usages.title": "Usos del tipo",
+    "modal.usages.title": "Element usages",
     "modal.usages.subtitle": "de {0}",
-    "modal.usages.subtitle.none": "No type at this location.",
+    "modal.usages.subtitle.none": "No element at this location.",
     "modal.usages.info": "{0} uso(s) encontrado(s)",
-    "modal.hierarchy.title": "Type descendants",
+    "modal.hierarchy.title": "Element descendants",
     "modal.hierarchy.subtitle": "de {0}",
-    "modal.hierarchy.subtitle.none": "No type at this location."
+    "modal.hierarchy.subtitle.none": "No type at this location.",
+    "modal.hierarchy.no-impl": "<no implementation>"
 }
