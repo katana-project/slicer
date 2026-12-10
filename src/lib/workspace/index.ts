@@ -12,7 +12,7 @@ import {
     type Zip,
     type Entry as ZipEntry,
 } from "@katana-project/zip";
-import { inflateRaw } from "pako";
+import { decompress } from "fflate";
 import { derived, get, writable } from "svelte/store";
 import {
     AnalysisState,
@@ -237,8 +237,8 @@ export const ZIP_EXTENSIONS = new Set(["zip", "jar", "apk", "xapk", "war", "ear"
 const NON_ZIP_EXTENSIONS = new Set(["class", "dex", "arsc", "jpg", "png", "json"]);
 
 // the Compression Stream API seems to not like trailing junk data
-// so we use pako, which discards the data
-const pakoDecompressor: Decompressor = async (method, data) => {
+// so we use fflate, which discards the data
+const fflateDecompressor: Decompressor = async (method, data) => {
     if (method === 0) {
         return data; // Stored
     }
@@ -246,13 +246,21 @@ const pakoDecompressor: Decompressor = async (method, data) => {
         throw new UnsupportedCompressionMethodError(method);
     }
 
-    return inflateRaw(data);
+    return new Promise((resolve, reject) => {
+        decompress(data, (err, result) => {
+            if (err) {
+                reject(err);
+            } else {
+                resolve(result);
+            }
+        });
+    });
 };
 
 const readZip = async (blob: Blob): Promise<Zip> => {
     const zip = await readBlob(blob, {
         decoder: get(archiveDecoder),
-        decompressor: pakoDecompressor,
+        decompressor: fflateDecompressor,
     });
     const entries = groupBy(zip.entries, (e) => e.name);
     switch (get(workspaceArchiveDuplicateHandling)) {

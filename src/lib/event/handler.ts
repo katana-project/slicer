@@ -66,7 +66,7 @@ import {
     ZIP_EXTENSIONS,
 } from "$lib/workspace";
 import { mappings } from "$lib/workspace/analysis/mapping";
-import { type Data, download, fileData, memoryData, textMemoryData } from "$lib/workspace/data";
+import { type Data, fileData, memoryData, textMemoryData, zipStream } from "$lib/workspace/data";
 import { getExtension as getMappingsExtension, write as writeMappings } from "$lib/writer/mappings";
 import { Channel } from "queueable";
 import { toast } from "svelte-sonner";
@@ -387,7 +387,7 @@ export default {
             });
 
             Promise.all(promises).finally(() => channel.return());
-            const blob = await download(channel, (data, e) => {
+            const { handle, destroy } = await zipStream(channel, (data, e) => {
                 error(`failed to read entry ${data.name}`, e);
                 toast.error(tl("toast.error.title.generic"), {
                     description: tl("toast.error.read", data.name),
@@ -395,7 +395,14 @@ export default {
             });
 
             exportTask.desc.set(`${entries.length}`);
-            return downloadBlob(`export-${disasm?.id || "raw"}-${timestampFile()}.zip`, blob);
+            try {
+                return await downloadBlob(
+                    `export-${disasm?.id || "raw"}-${timestampFile()}.zip`,
+                    await handle.getFile()
+                );
+            } finally {
+                await destroy();
+            }
         });
     },
     clear(): void {

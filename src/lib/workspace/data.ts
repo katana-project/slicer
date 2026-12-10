@@ -1,5 +1,6 @@
 import { escapeNonPrintable, uniqueBy } from "$lib/utils";
 import type { Entry, Zip } from "@katana-project/zip";
+import { Zip as FFZip, ZipPassThrough } from "fflate";
 import { get } from "svelte/store";
 import { decoder } from "./encoding";
 
@@ -214,21 +215,44 @@ export const unwrapTransforms = (data: Data): Data => {
     return current;
 };
 
-export const download = async (
+export const zipStream = async (
     data: Iterable<Data> | AsyncIterable<Data>,
     onFailure?: (data: Data, error: any) => void
-): Promise<Blob> => {
-    const { downloadZip } = await import("client-zip");
+): Promise<{ handle: FileSystemFileHandle; destroy: () => Promise<void> }> => {
+    const root = await navigator.storage.getDirectory();
+    const draftHandle = await root.getFileHandle(`${Date.now()}.zip`, { create: true });
 
-    return downloadZip(
-        (async function* () {
+    const stream = await draftHandle.createWritable();
+    await new Promise((resolve, reject) => {
+        const zip = new FFZip((err, arr, final) => {
+            if (err) {
+                reject(err);
+            } else {
+                stream.write(arr);
+                if (final) {
+                    stream.close().then(resolve);
+                }
+            }
+        });
+        (async () => {
             for await (const item of data) {
                 try {
-                    yield { name: item.name, input: await item.blob() };
+                    const entry = new ZipPassThrough(item.name);
+                    const bytes = await item.bytes();
+                    zip.add(entry);
+                    entry.push(bytes, true);
                 } catch (e) {
                     onFailure?.(item, e);
                 }
             }
-        })()
-    ).blob();
+            zip.end();
+        })();
+    });
+
+    return {
+        handle: draftHandle,
+        destroy: async () => {
+            await root.removeEntry(draftHandle.name);
+        },
+    };
 };
