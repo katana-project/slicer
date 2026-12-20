@@ -117,7 +117,7 @@ export const scripts = writable<ProtoScript[]>([]);
 export const wrapMetadata = (e: Entry): EntryMetadata => {
     const unwrappedData = unwrapTransforms(e.data);
     switch (unwrappedData.type) {
-        case DataType.ZIP: {
+        case DataType.ARCHIVE_ZIP: {
             const zipEntry = (unwrappedData as ZipData).entry;
 
             return {

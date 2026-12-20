@@ -28,7 +28,7 @@
 
     let node = $derived((entry as ClassEntry).node);
     let member = $derived((entry as MemberEntry).member);
-    let zip = $derived((entry as ArchiveEntry).archive);
+    let arc = $derived((entry as ArchiveEntry).archive);
 </script>
 
 <FloatingModal
@@ -54,7 +54,7 @@
                 </div>
             {/if}
 
-            {#if data.type === DataType.ZIP}
+            {#if data.type === DataType.ARCHIVE_ZIP}
                 <Label for="compressed-size" class="text-left">{$t("dialog.properties.compressed-size")}</Label>
                 <div id="compressed-size" class="text-sm">
                     {humanSize(zipEntry.compressedSize)} ({zipEntry.compressedSize})
@@ -85,7 +85,7 @@
                 {/if}
             {:else if entry.type === EntryType.ARCHIVE}
                 <Label for="archive-entries" class="text-left">{$t("dialog.properties.archive-entries")}</Label>
-                <div id="archive-entries" class="text-sm">{zip.entries.length}</div>
+                <div id="archive-entries" class="text-sm">{arc.entryCount}</div>
             {/if}
         {/await}
     </div>

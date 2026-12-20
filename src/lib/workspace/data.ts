@@ -42,7 +42,8 @@ export const parseName = (name: string): Named => {
 
 export const enum DataType {
     FILE,
-    ZIP,
+    ARCHIVE_ZIP,
+    ARCHIVE_SINGLE_FILE,
     MEMORY,
     REMOTE,
 }
@@ -81,21 +82,43 @@ export const fileData = (file: File, name: string = file.name): FileData => {
     };
 };
 
-export interface ZipData extends Data {
-    type: DataType.ZIP;
-    parent: Zip;
+export type ArchiveType = "zip" | "gzip";
+export interface Archive {
+    type: ArchiveType;
+    name: string;
+    entryCount: number;
+}
+
+export interface ZipArchive extends Archive {
+    type: "zip";
+    zip: Zip;
+}
+
+export interface SingleFileArchive extends Archive {
+    type: "gzip";
+    bytes: Uint8Array;
+}
+
+export interface ArchiveEntryData extends Data {
+    type: DataType.ARCHIVE_ZIP | DataType.ARCHIVE_SINGLE_FILE;
+    parent: Archive;
+}
+
+export interface ZipData extends ArchiveEntryData {
+    type: DataType.ARCHIVE_ZIP;
+    parent: ZipArchive;
     entry: Entry;
 }
 
-export const zipData = async (zip: Zip): Promise<ZipData[]> => {
+const zipData = async (arc: ZipArchive): Promise<ZipData[]> => {
     return uniqueBy(
-        zip.entries
+        arc.zip.entries
             .filter((v) => !v.isDirectory)
             .map((v) => {
                 return {
-                    type: DataType.ZIP,
+                    type: DataType.ARCHIVE_ZIP,
                     name: escapeNonPrintable(v.fileName || v.name),
-                    parent: zip,
+                    parent: arc,
                     entry: v,
                     size: v.compressedSize,
                     lastModified: v.lastModDate,
@@ -115,6 +138,42 @@ export const zipData = async (zip: Zip): Promise<ZipData[]> => {
             }),
         (e) => e.name
     );
+};
+
+export const archiveData = async (arc: Archive): Promise<ArchiveEntryData[]> => {
+    switch (arc.type) {
+        case "zip":
+            return zipData(arc as ZipArchive);
+        case "gzip":
+            const sfArc = arc as SingleFileArchive;
+            const dotIndex = sfArc.name.lastIndexOf(".");
+            const nameWithoutExtension = dotIndex !== -1 ? sfArc.name.substring(0, dotIndex) : sfArc.name;
+            return [
+                {
+                    type: DataType.ARCHIVE_SINGLE_FILE,
+                    name: nameWithoutExtension,
+                    parent: sfArc,
+                    size: sfArc.bytes.length,
+                    async stream(): Promise<ReadableStream<Uint8Array>> {
+                        return new ReadableStream({
+                            start(controller) {
+                                controller.enqueue(sfArc.bytes);
+                                controller.close();
+                            },
+                        });
+                    },
+                    async bytes(): Promise<Uint8Array> {
+                        return sfArc.bytes;
+                    },
+                    async text(): Promise<string> {
+                        return get(decoder).decode(await this.bytes());
+                    },
+                    async blob(): Promise<Blob> {
+                        return new Blob([sfArc.bytes as Uint8Array<ArrayBuffer>]);
+                    },
+                },
+            ];
+    }
 };
 
 export interface MemoryData extends Data {

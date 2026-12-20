@@ -23,7 +23,19 @@ import {
     waitForBackgroundAnalysis,
 } from "./analysis";
 import { transform } from "./analysis/transform";
-import { type Data, fileData, memoryData, type Named, parseName, transformData, zipData } from "./data";
+import {
+    type Archive,
+    archiveData,
+    type ArchiveType,
+    type Data,
+    fileData,
+    memoryData,
+    type Named,
+    parseName,
+    type SingleFileArchive,
+    transformData,
+    type ZipArchive,
+} from "./data";
 import { archiveDecoder } from "./encoding";
 
 export const enum EntryType {
@@ -63,7 +75,7 @@ export interface Entry extends Named {
 
 export interface ArchiveEntry extends Entry {
     type: EntryType.ARCHIVE;
-    archive: Zip;
+    archive: Archive;
 }
 
 export interface ClassEntry extends Entry {
@@ -233,8 +245,20 @@ export interface LoadResult {
     created: boolean;
 }
 
-export const ZIP_EXTENSIONS = new Set(["zip", "jar", "apk", "xapk", "war", "ear", "jmod", "mrpack"]);
-const NON_ZIP_EXTENSIONS = new Set(["class", "dex", "arsc", "jpg", "png", "json"]);
+export const ARCHIVE_EXTENSIONS = new Set(["zip", "jar", "apk", "xapk", "war", "ear", "jmod", "mrpack", "gz", "gzip", "tgz"]);
+const NON_ARCHIVE_EXTENSIONS = new Set(["class", "dex", "arsc", "jpg", "png", "json"]);
+
+const decompressAsync = (data: Uint8Array): Promise<Uint8Array> => {
+    return new Promise((resolve, reject) => {
+        decompress(data, (err, result) => {
+            if (err) {
+                reject(err);
+            } else {
+                resolve(result);
+            }
+        });
+    });
+};
 
 // the Compression Stream API seems to not like trailing junk data
 // so we use fflate, which discards the data
@@ -246,15 +270,7 @@ const fflateDecompressor: Decompressor = async (method, data) => {
         throw new UnsupportedCompressionMethodError(method);
     }
 
-    return new Promise((resolve, reject) => {
-        decompress(data, (err, result) => {
-            if (err) {
-                reject(err);
-            } else {
-                resolve(result);
-            }
-        });
-    });
+    return decompressAsync(data);
 };
 
 const readZip = async (blob: Blob): Promise<Zip> => {
@@ -315,6 +331,60 @@ const readZip = async (blob: Blob): Promise<Zip> => {
     return zip;
 };
 
+const checkArchiveHeader = async (d: Data): Promise<ArchiveType | null> => {
+    try {
+        const blob = await d.blob();
+        const header = await blob.slice(0, 4).arrayBuffer();
+        const headerView = new Uint8Array(header);
+
+        if (
+            headerView[0] === 0x50 && // P
+            headerView[1] === 0x4b && // K
+            (headerView[2] === 0x03 || headerView[2] === 0x01 || headerView[2] === 0x05) &&
+            (headerView[3] === 0x04 || headerView[3] === 0x02 || headerView[3] === 0x06)
+        ) {
+            // this will not work for ZIP files with leading junk before the first header
+            // have a proper file extension for those, I guess?
+
+            // local file header signature: 50 4b 03 04
+            // central directory header signature: 50 4b 01 02
+            // end of central directory record signature: 50 4b 05 06
+            return "zip";
+        } else if (headerView[0] === 0x1f && headerView[1] === 0x8b) {
+            // https://en.wikipedia.org/wiki/Gzip#File_structure
+            // magic number: 1f 8b
+            return "gzip";
+        }
+    } catch (e) {
+        // decompression error? ignore
+    }
+
+    return null;
+};
+
+const readArchive = async (data: Data, type: ArchiveType | null): Promise<Archive> => {
+    if (!type) {
+        type = await checkArchiveHeader(data);
+        if (!type) {
+            throw new Error(`Failed to determine archive type for ${data.name}`);
+        }
+    }
+
+    const arc: Archive = { type, name: data.name, entryCount: 1 };
+    switch (type) {
+        case "zip":
+            const zArc = arc as ZipArchive;
+            zArc.zip = await readZip(await data.blob());
+            zArc.entryCount = zArc.zip.entries.length;
+            break;
+        case "gzip":
+            (arc as SingleFileArchive).bytes = await decompressAsync(await data.bytes());
+            break;
+    }
+
+    return arc;
+};
+
 const load0 = async (entries: Map<string, Entry>, d: Data, parent?: Entry): Promise<LoadResult[]> => {
     const name = parent ? `${parent.name}/${d.name}` : d.name;
 
@@ -333,48 +403,24 @@ const load0 = async (entries: Map<string, Entry>, d: Data, parent?: Entry): Prom
         state: AnalysisState.NONE,
     };
 
-    // this will not work for ZIP files with leading junk before the first header
-    // have a proper file extension for those, I guess?
-    const checkZipHeader = async (d: Data) => {
-        try {
-            const blob = await d.blob();
-            const header = await blob.slice(0, 4).arrayBuffer();
-            const headerView = new Uint8Array(header);
-            // local file header signature: 50 4b 03 04
-            // central directory header signature: 50 4b 01 02
-            // end of central directory record signature: 50 4b 05 06
-            return (
-                headerView[0] === 0x50 && // P
-                headerView[1] === 0x4b && // K
-                (headerView[2] === 0x03 || headerView[2] === 0x01 || headerView[2] === 0x05) &&
-                (headerView[3] === 0x04 || headerView[3] === 0x02 || headerView[3] === 0x06)
-            );
-        } catch (e) {
-            // decompression error? ignore
-        }
-
-        return false;
-    };
-
     // perf: filter out some extensions that definitely will not house ZIPs
     // if they do, it's likely a result of obfuscation and don't contain much value
     const extensionOrEmpty = entry.extension ?? "";
+
+    let archiveType: ArchiveType | null = null;
     if (
-        ZIP_EXTENSIONS.has(extensionOrEmpty) ||
-        (!NON_ZIP_EXTENSIONS.has(extensionOrEmpty) && (await checkZipHeader(d)))
+        ARCHIVE_EXTENSIONS.has(extensionOrEmpty) ||
+        (!NON_ARCHIVE_EXTENSIONS.has(extensionOrEmpty) && (archiveType = await checkArchiveHeader(d)))
     ) {
         try {
             const archiveEntry = entry as ArchiveEntry;
-
-            // if we're loading a nested archive, hope it's uncompressed or pretty small
-            // if it isn't, then we're loading the entire thing into memory!
-            archiveEntry.archive = await readZip(await d.blob());
+            archiveEntry.archive = await readArchive(d, archiveType);
             archiveEntry.state = AnalysisState.FULL;
             archiveEntry.type = EntryType.ARCHIVE;
 
             // expand archives into workspace
-            for (const zipEntry of await zipData(archiveEntry.archive)) {
-                results.push(...(await load0(entries, zipEntry, entry)));
+            for (const arcEntry of await archiveData(archiveEntry.archive)) {
+                results.push(...(await load0(entries, arcEntry, entry)));
             }
         } catch (e) {
             warn(`failed to read archive-like entry ${entry.name}`, e);
@@ -411,8 +457,8 @@ export const loadFile = async (f: File): Promise<LoadResult[]> => {
     return load(fileData(f));
 };
 
-export const loadZip = async (f: File): Promise<LoadResult[]> => {
-    return load(...(await zipData(await readZip(f))));
+export const loadArchive = async (f: File): Promise<LoadResult[]> => {
+    return load(...(await archiveData(await readArchive(fileData(f), null))));
 };
 
 export const loadRemote = async (
