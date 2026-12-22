@@ -383,6 +383,7 @@
     "dialog.properties.compressed-size": "Compressed size",
     "dialog.properties.compression-method": "Compression method",
     "dialog.properties.crc32": "CRC-32",
+    "dialog.properties.archive-type": "Archive type",
     "dialog.properties.archive-entries": "Entry count",
     "dialog.properties.class-name": "Class name",
     "dialog.properties.member-desc": "Member descriptor",

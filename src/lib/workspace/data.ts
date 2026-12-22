@@ -1,7 +1,6 @@
-import { escapeNonPrintable, uniqueBy } from "$lib/utils";
-import type { Entry, Zip } from "@katana-project/zip";
 import { Zip as FFZip, ZipPassThrough } from "fflate";
 import { get } from "svelte/store";
+import type { Archive, ArchiveEntry } from "./archive";
 import { decoder } from "./encoding";
 
 export interface BlobLike {
@@ -42,8 +41,7 @@ export const parseName = (name: string): Named => {
 
 export const enum DataType {
     FILE,
-    ARCHIVE_ZIP,
-    ARCHIVE_SINGLE_FILE,
+    ARCHIVE,
     MEMORY,
     REMOTE,
 }
@@ -82,98 +80,45 @@ export const fileData = (file: File, name: string = file.name): FileData => {
     };
 };
 
-export type ArchiveType = "zip" | "gzip";
-export interface Archive {
-    type: ArchiveType;
-    name: string;
-    entryCount: number;
-}
-
-export interface ZipArchive extends Archive {
-    type: "zip";
-    zip: Zip;
-}
-
-export interface SingleFileArchive extends Archive {
-    type: "gzip";
-    bytes: Uint8Array;
-}
-
 export interface ArchiveEntryData extends Data {
-    type: DataType.ARCHIVE_ZIP | DataType.ARCHIVE_SINGLE_FILE;
-    parent: Archive;
+    type: DataType.ARCHIVE;
+    entry: ArchiveEntry;
 }
-
-export interface ZipData extends ArchiveEntryData {
-    type: DataType.ARCHIVE_ZIP;
-    parent: ZipArchive;
-    entry: Entry;
-}
-
-const zipData = async (arc: ZipArchive): Promise<ZipData[]> => {
-    return uniqueBy(
-        arc.zip.entries
-            .filter((v) => !v.isDirectory)
-            .map((v) => {
-                return {
-                    type: DataType.ARCHIVE_ZIP,
-                    name: escapeNonPrintable(v.fileName || v.name),
-                    parent: arc,
-                    entry: v,
-                    size: v.compressedSize,
-                    lastModified: v.lastModDate,
-                    async stream(): Promise<ReadableStream<Uint8Array>> {
-                        return (await v.blob()).stream();
-                    },
-                    bytes(): Promise<Uint8Array> {
-                        return v.bytes();
-                    },
-                    async text(): Promise<string> {
-                        return get(decoder).decode(await this.bytes());
-                    },
-                    blob(): Promise<Blob> {
-                        return v.blob();
-                    },
-                };
-            }),
-        (e) => e.name
-    );
-};
 
 export const archiveData = async (arc: Archive): Promise<ArchiveEntryData[]> => {
-    switch (arc.type) {
-        case "zip":
-            return zipData(arc as ZipArchive);
-        case "gzip":
-            const sfArc = arc as SingleFileArchive;
-            const dotIndex = sfArc.name.lastIndexOf(".");
-            const nameWithoutExtension = dotIndex !== -1 ? sfArc.name.substring(0, dotIndex) : sfArc.name;
-            return [
-                {
-                    type: DataType.ARCHIVE_SINGLE_FILE,
-                    name: nameWithoutExtension,
-                    parent: sfArc,
-                    size: sfArc.bytes.length,
-                    async stream(): Promise<ReadableStream<Uint8Array>> {
-                        return new ReadableStream({
-                            start(controller) {
-                                controller.enqueue(sfArc.bytes);
-                                controller.close();
-                            },
-                        });
-                    },
-                    async bytes(): Promise<Uint8Array> {
-                        return sfArc.bytes;
-                    },
-                    async text(): Promise<string> {
-                        return get(decoder).decode(await this.bytes());
-                    },
-                    async blob(): Promise<Blob> {
-                        return new Blob([sfArc.bytes as Uint8Array<ArrayBuffer>]);
-                    },
-                },
-            ];
+    const result: ArchiveEntryData[] = [];
+    for (const entry of arc.entries) {
+        result.push({
+            type: DataType.ARCHIVE,
+            name: entry.name,
+            size: entry.size,
+            lastModified: entry.lastModified,
+            entry,
+            async stream(): Promise<ReadableStream<Uint8Array>> {
+                return entry.bytes().then((bytes) => {
+                    return new ReadableStream({
+                        start(controller) {
+                            controller.enqueue(bytes);
+                            controller.close();
+                        },
+                    });
+                });
+            },
+            async bytes(): Promise<Uint8Array> {
+                return entry.bytes();
+            },
+            async text(): Promise<string> {
+                const bytes = await entry.bytes();
+                return get(decoder).decode(bytes);
+            },
+            async blob(): Promise<Blob> {
+                const bytes = await entry.bytes();
+                return new Blob([bytes as Uint8Array<ArrayBuffer>]);
+            },
+        });
     }
+
+    return result;
 };
 
 export interface MemoryData extends Data {
