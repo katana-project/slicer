@@ -1,10 +1,11 @@
 import { warn } from "$lib/log";
+import { read as readTar } from "$lib/reader/tar";
 import { rootContext, wrapEntry } from "$lib/script";
 import { analysisBackground, workspaceArchiveDuplicateHandling, workspacePreventUnload } from "$lib/state";
 import { record } from "$lib/task";
 import { fetchProgress, groupBy, prettyMethodDesc, refFromName } from "$lib/utils";
 import { mappings } from "$lib/workspace/analysis/mapping";
-import { type Archive, ArchiveType, fromGzip, fromZip } from "$lib/workspace/archive";
+import { type Archive, ArchiveType, fromGzip, fromTar, fromZip } from "$lib/workspace/archive";
 import type { Member, Node } from "@katana-project/asm";
 import {
     type Decompressor,
@@ -13,7 +14,7 @@ import {
     type Zip,
     type Entry as ZipEntry,
 } from "@katana-project/zip";
-import { decompress } from "fflate";
+import { decompress, decompressSync } from "fflate";
 import { derived, get, writable } from "svelte/store";
 import {
     AnalysisState,
@@ -234,19 +235,24 @@ export interface LoadResult {
     created: boolean;
 }
 
-export const ARCHIVE_EXTENSIONS = new Set([
-    "zip",
-    "jar",
-    "apk",
-    "xapk",
-    "war",
-    "ear",
-    "jmod",
-    "mrpack",
-    "gz",
-    "gzip",
-    "tgz",
-]);
+const ARCHIVE_EXTENSIONS_BY_TYPE: Record<string, ArchiveType> = {
+    zip: ArchiveType.ZIP,
+    jar: ArchiveType.ZIP,
+    apk: ArchiveType.ZIP,
+    xapk: ArchiveType.ZIP,
+    war: ArchiveType.ZIP,
+    ear: ArchiveType.ZIP,
+    jmod: ArchiveType.ZIP,
+    mrpack: ArchiveType.ZIP,
+
+    gz: ArchiveType.GZIP,
+    gzip: ArchiveType.GZIP,
+    tgz: ArchiveType.GZIP,
+
+    tar: ArchiveType.TAR,
+};
+
+export const ARCHIVE_EXTENSIONS = new Set(Object.keys(ARCHIVE_EXTENSIONS_BY_TYPE));
 const NON_ARCHIVE_EXTENSIONS = new Set(["class", "dex", "arsc", "jpg", "png", "json"]);
 
 const decompressAsync = (data: Uint8Array): Promise<Uint8Array> => {
@@ -271,7 +277,8 @@ const fflateDecompressor: Decompressor = async (method, data) => {
         throw new UnsupportedCompressionMethodError(method);
     }
 
-    return decompressAsync(data);
+    // decompress synchronously, since moving a lot of tiny buffers to a worker will be slower than just decompressing in the main thread
+    return decompressSync(data);
 };
 
 const readZip = async (blob: Blob): Promise<Zip> => {
@@ -332,11 +339,20 @@ const readZip = async (blob: Blob): Promise<Zip> => {
     return zip;
 };
 
-const checkArchiveHeader = async (d: Data): Promise<ArchiveType | null> => {
+const checkArchiveType = async (d: Data): Promise<ArchiveType | null> => {
+    const dotIndex = d.name.lastIndexOf(".");
+    if (dotIndex !== -1) {
+        const ext = d.name.substring(dotIndex + 1).toLowerCase();
+        const type = ARCHIVE_EXTENSIONS_BY_TYPE[ext];
+        if (type) {
+            return type;
+        }
+    }
+
     try {
         const blob = await d.blob();
-        const header = await blob.slice(0, 4).arrayBuffer();
-        const headerView = new Uint8Array(header);
+        let header = await blob.slice(0, 4).arrayBuffer();
+        let headerView = new Uint8Array(header);
 
         if (
             headerView[0] === 0x50 && // P
@@ -355,6 +371,20 @@ const checkArchiveHeader = async (d: Data): Promise<ArchiveType | null> => {
             // https://en.wikipedia.org/wiki/Gzip#File_structure
             // magic number: 1f 8b
             return ArchiveType.GZIP;
+        } else if (blob.size >= 262) {
+            // move header window for ustar check, since it is not at the start of the file
+            header = await blob.slice(257, 262).arrayBuffer();
+            headerView = new Uint8Array(header);
+
+            if (
+                headerView[0] === 0x75 && // u
+                headerView[1] === 0x73 && // s
+                headerView[2] === 0x74 && // t
+                headerView[3] === 0x61 && // a
+                headerView[4] === 0x72 // r
+            ) {
+                return ArchiveType.TAR;
+            }
         }
     } catch (e) {
         // decompression error? ignore
@@ -365,7 +395,7 @@ const checkArchiveHeader = async (d: Data): Promise<ArchiveType | null> => {
 
 const readArchive = async (data: Data, type: ArchiveType | null): Promise<Archive> => {
     if (!type) {
-        type = await checkArchiveHeader(data);
+        type = await checkArchiveType(data);
         if (!type) {
             throw new Error(`Failed to determine archive type for ${data.name}`);
         }
@@ -377,6 +407,8 @@ const readArchive = async (data: Data, type: ArchiveType | null): Promise<Archiv
         case ArchiveType.GZIP:
             const bytes = await data.bytes();
             return fromGzip(await decompressAsync(bytes), bytes, data.name);
+        case ArchiveType.TAR:
+            return fromTar(await readTar(await data.blob()), data.name);
     }
 };
 
@@ -405,7 +437,7 @@ const load0 = async (entries: Map<string, Entry>, d: Data, parent?: Entry): Prom
     let archiveType: ArchiveType | null = null;
     if (
         ARCHIVE_EXTENSIONS.has(extensionOrEmpty) ||
-        (!NON_ARCHIVE_EXTENSIONS.has(extensionOrEmpty) && (archiveType = await checkArchiveHeader(d)))
+        (!NON_ARCHIVE_EXTENSIONS.has(extensionOrEmpty) && (archiveType = await checkArchiveType(d)))
     ) {
         try {
             const archiveEntry = entry as ArchiveEntry;

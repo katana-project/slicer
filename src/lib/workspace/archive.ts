@@ -1,3 +1,4 @@
+import { type TarEntry, TarEntryType } from "$lib/reader/tar";
 import { escapeNonPrintable, uniqueBy } from "$lib/utils";
 import type { Zip } from "@katana-project/zip";
 
@@ -22,6 +23,7 @@ export interface ArchiveEntry {
 export enum ArchiveType {
     ZIP = "zip",
     GZIP = "gzip",
+    TAR = "tar",
 }
 
 export interface Archive {
@@ -77,6 +79,32 @@ export const fromGzip = (uncompressed: Uint8Array, compressed: Uint8Array, name:
         compressionMethod: CompressionMethod.GZIP,
         bytes: async () => uncompressed,
     });
+
+    return arc;
+};
+
+export const fromTar = (tar: TarEntry[], name: string): Archive => {
+    const arc: Archive = {
+        type: ArchiveType.TAR,
+        name,
+        entries: [],
+    };
+
+    for (const entry of tar) {
+        if (entry.type === TarEntryType.Directory) {
+            continue;
+        }
+
+        arc.entries.push({
+            parent: arc,
+            name: escapeNonPrintable(entry.name),
+            lastModified: entry.lastModified,
+            size: entry.size,
+            compressedSize: entry.size,
+            compressionMethod: CompressionMethod.NONE,
+            bytes: () => entry.bytes(),
+        });
+    }
 
     return arc;
 };
