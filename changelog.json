@@ -1,5 +1,11 @@
 [
     {
+        "date": "2026-12-23",
+        "summary": "Added support for extracting (GZIP) tarballs.",
+        "description": "When adding/opening a file, if it's a TAR archive (optionally compressed with GZIP), it will be extracted just like ZIP archives. Merry Christmas to everyone! 🎄",
+        "url": "commit:cf562f3fc6868753a899a8ae7dd28acedb800be2"
+    },
+    {
         "date": "2026-11-30",
         "summary": "Added contextual navigation for member declarations in the code view.",
         "description": "When hovering over a member declaration in the code view, a tooltip with the member's name and type is displayed, and 'Find usages' and 'Go to declaration' context menu buttons now consider these declarations. If you run into issues with a particular Java source file, please report it to the issue tracker.",
