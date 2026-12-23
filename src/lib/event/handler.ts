@@ -52,21 +52,21 @@ import {
     truncate,
 } from "$lib/utils";
 import {
+    ARCHIVE_EXTENSIONS,
     type ClassEntry,
     clear as clearWs,
     type Entry,
     EntryType,
+    loadArchive,
     loadFile,
     loadRemote,
     type LoadResult,
     load as loadWs,
-    loadZip,
     readDeferred,
     remove as removeWs,
-    ZIP_EXTENSIONS,
 } from "$lib/workspace";
 import { mappings } from "$lib/workspace/analysis/mapping";
-import { type Data, download, fileData, memoryData, textMemoryData } from "$lib/workspace/data";
+import { type Data, fileData, memoryData, textMemoryData, zipStream } from "$lib/workspace/data";
 import { getExtension as getMappingsExtension, write as writeMappings } from "$lib/writer/mappings";
 import { Channel } from "queueable";
 import { toast } from "svelte-sonner";
@@ -148,7 +148,7 @@ const dirHandleToFiles = async (dirHandle: FileSystemDirectoryHandle): Promise<M
 export default {
     async load(): Promise<void> {
         const files = await readFiles(
-            Array.from(ZIP_EXTENSIONS.values())
+            Array.from(ARCHIVE_EXTENSIONS.values())
                 .map((e) => `.${e}`)
                 .join(","),
             true
@@ -161,9 +161,9 @@ export default {
             files.map((f) =>
                 recordTimed("task.load", f.name, async () => {
                     try {
-                        return await loadZip(f);
+                        return await loadArchive(f);
                     } catch (e) {
-                        error(`failed to read zip ${f.name}`, e);
+                        error(`failed to read archive ${f.name}`, e);
                         toast.error(tl("toast.error.title.generic"), {
                             description: tl("toast.error.load", f.name),
                         });
@@ -387,7 +387,7 @@ export default {
             });
 
             Promise.all(promises).finally(() => channel.return());
-            const blob = await download(channel, (data, e) => {
+            const { handle, destroy } = await zipStream(channel, (data, e) => {
                 error(`failed to read entry ${data.name}`, e);
                 toast.error(tl("toast.error.title.generic"), {
                     description: tl("toast.error.read", data.name),
@@ -395,7 +395,14 @@ export default {
             });
 
             exportTask.desc.set(`${entries.length}`);
-            return downloadBlob(`export-${disasm?.id || "raw"}-${timestampFile()}.zip`, blob);
+            try {
+                return await downloadBlob(
+                    `export-${disasm?.id || "raw"}-${timestampFile()}.zip`,
+                    await handle.getFile()
+                );
+            } finally {
+                await destroy();
+            }
         });
     },
     clear(): void {

@@ -6,7 +6,7 @@
     import { type ArchiveEntry, type ClassEntry, type Entry, EntryType, type MemberEntry } from "$lib/workspace";
     import { humanSize, prettyInternalName, prettyMethodDesc } from "$lib/utils";
     import { Loading } from "$lib/components/ui/loading";
-    import { DataType, unwrapTransforms, type ZipData } from "$lib/workspace/data";
+    import { type ArchiveEntryData, DataType, unwrapTransforms } from "$lib/workspace/data";
 
     interface Props extends ModalProps {
         entry: Entry;
@@ -24,11 +24,11 @@
     // transforms are not relevant for properties, so we can unwrap them to get the original data
     let data = $derived(unwrapTransforms(entry.data));
 
-    let zipEntry = $derived((data as ZipData).entry);
+    let archiveEntry = $derived((data as ArchiveEntryData).entry);
 
     let node = $derived((entry as ClassEntry).node);
     let member = $derived((entry as MemberEntry).member);
-    let zip = $derived((entry as ArchiveEntry).archive);
+    let arc = $derived((entry as ArchiveEntry).archive);
 </script>
 
 <FloatingModal
@@ -54,23 +54,25 @@
                 </div>
             {/if}
 
-            {#if data.type === DataType.ZIP}
+            {#if data.type === DataType.ARCHIVE}
                 <Label for="compressed-size" class="text-left">{$t("dialog.properties.compressed-size")}</Label>
                 <div id="compressed-size" class="text-sm">
-                    {humanSize(zipEntry.compressedSize)} ({zipEntry.compressedSize})
+                    {humanSize(archiveEntry.compressedSize)} ({archiveEntry.compressedSize})
                 </div>
 
                 <Label for="compression-method" class="text-left">
                     {$t("dialog.properties.compression-method")}
                 </Label>
                 <div id="compression-method" class="text-sm">
-                    {zipEntry.compressionMethod}
+                    {archiveEntry.compressionMethod.toUpperCase()}
                 </div>
 
-                <Label for="crc32" class="text-left">{$t("dialog.properties.crc32")}</Label>
-                <div id="crc32" class="text-sm">
-                    {zipEntry.crc32}
-                </div>
+                {#if archiveEntry.crc32 !== undefined}
+                    <Label for="crc32" class="text-left">{$t("dialog.properties.crc32")}</Label>
+                    <div id="crc32" class="text-sm">
+                        {archiveEntry.crc32}
+                    </div>
+                {/if}
             {/if}
             {#if entry.type === EntryType.CLASS || entry.type === EntryType.MEMBER}
                 <Label for="class-name" class="text-left">{$t("dialog.properties.class-name")}</Label>
@@ -84,8 +86,11 @@
                     </div>
                 {/if}
             {:else if entry.type === EntryType.ARCHIVE}
+                <Label for="archive-type" class="text-left">{$t("dialog.properties.archive-type")}</Label>
+                <div id="archive-type" class="text-sm">{arc.type.toUpperCase()}</div>
+
                 <Label for="archive-entries" class="text-left">{$t("dialog.properties.archive-entries")}</Label>
-                <div id="archive-entries" class="text-sm">{zip.entries.length}</div>
+                <div id="archive-entries" class="text-sm">{arc.entries.length}</div>
             {/if}
         {/await}
     </div>

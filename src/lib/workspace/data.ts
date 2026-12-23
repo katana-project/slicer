@@ -1,6 +1,6 @@
-import { escapeNonPrintable, uniqueBy } from "$lib/utils";
-import type { Entry, Zip } from "@katana-project/zip";
+import { Zip as FFZip, ZipPassThrough } from "fflate";
 import { get } from "svelte/store";
+import type { Archive, ArchiveEntry } from "./archive";
 import { decoder } from "./encoding";
 
 export interface BlobLike {
@@ -41,7 +41,7 @@ export const parseName = (name: string): Named => {
 
 export const enum DataType {
     FILE,
-    ZIP,
+    ARCHIVE,
     MEMORY,
     REMOTE,
 }
@@ -80,40 +80,45 @@ export const fileData = (file: File, name: string = file.name): FileData => {
     };
 };
 
-export interface ZipData extends Data {
-    type: DataType.ZIP;
-    parent: Zip;
-    entry: Entry;
+export interface ArchiveEntryData extends Data {
+    type: DataType.ARCHIVE;
+    entry: ArchiveEntry;
 }
 
-export const zipData = async (zip: Zip): Promise<ZipData[]> => {
-    return uniqueBy(
-        zip.entries
-            .filter((v) => !v.isDirectory)
-            .map((v) => {
-                return {
-                    type: DataType.ZIP,
-                    name: escapeNonPrintable(v.fileName || v.name),
-                    parent: zip,
-                    entry: v,
-                    size: v.compressedSize,
-                    lastModified: v.lastModDate,
-                    async stream(): Promise<ReadableStream<Uint8Array>> {
-                        return (await v.blob()).stream();
-                    },
-                    bytes(): Promise<Uint8Array> {
-                        return v.bytes();
-                    },
-                    async text(): Promise<string> {
-                        return get(decoder).decode(await this.bytes());
-                    },
-                    blob(): Promise<Blob> {
-                        return v.blob();
-                    },
-                };
-            }),
-        (e) => e.name
-    );
+export const archiveData = async (arc: Archive): Promise<ArchiveEntryData[]> => {
+    const result: ArchiveEntryData[] = [];
+    for (const entry of arc.entries) {
+        result.push({
+            type: DataType.ARCHIVE,
+            name: entry.name,
+            size: entry.size,
+            lastModified: entry.lastModified,
+            entry,
+            async stream(): Promise<ReadableStream<Uint8Array>> {
+                return entry.bytes().then((bytes) => {
+                    return new ReadableStream({
+                        start(controller) {
+                            controller.enqueue(bytes);
+                            controller.close();
+                        },
+                    });
+                });
+            },
+            async bytes(): Promise<Uint8Array> {
+                return entry.bytes();
+            },
+            async text(): Promise<string> {
+                const bytes = await entry.bytes();
+                return get(decoder).decode(bytes);
+            },
+            async blob(): Promise<Blob> {
+                const bytes = await entry.bytes();
+                return new Blob([bytes as Uint8Array<ArrayBuffer>]);
+            },
+        });
+    }
+
+    return result;
 };
 
 export interface MemoryData extends Data {
@@ -214,21 +219,44 @@ export const unwrapTransforms = (data: Data): Data => {
     return current;
 };
 
-export const download = async (
+export const zipStream = async (
     data: Iterable<Data> | AsyncIterable<Data>,
     onFailure?: (data: Data, error: any) => void
-): Promise<Blob> => {
-    const { downloadZip } = await import("client-zip");
+): Promise<{ handle: FileSystemFileHandle; destroy: () => Promise<void> }> => {
+    const root = await navigator.storage.getDirectory();
+    const draftHandle = await root.getFileHandle(`${Date.now()}.zip`, { create: true });
 
-    return downloadZip(
-        (async function* () {
+    const stream = await draftHandle.createWritable();
+    await new Promise((resolve, reject) => {
+        const zip = new FFZip((err, arr, final) => {
+            if (err) {
+                reject(err);
+            } else {
+                stream.write(arr);
+                if (final) {
+                    stream.close().then(resolve);
+                }
+            }
+        });
+        (async () => {
             for await (const item of data) {
                 try {
-                    yield { name: item.name, input: await item.blob() };
+                    const entry = new ZipPassThrough(item.name);
+                    const bytes = await item.bytes();
+                    zip.add(entry);
+                    entry.push(bytes, true);
                 } catch (e) {
                     onFailure?.(item, e);
                 }
             }
-        })()
-    ).blob();
+            zip.end();
+        })();
+    });
+
+    return {
+        handle: draftHandle,
+        destroy: async () => {
+            await root.removeEntry(draftHandle.name);
+        },
+    };
 };

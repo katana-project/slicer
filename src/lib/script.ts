@@ -46,7 +46,8 @@ import {
 } from "$lib/workspace/analysis/characteristics";
 import { mappings } from "$lib/workspace/analysis/mapping";
 import { mappingSet } from "$lib/workspace/analysis/mapping/data";
-import { DataType, memoryData, type MemoryData, unwrapTransforms, type ZipData } from "$lib/workspace/data";
+import { CompressionMethod } from "$lib/workspace/archive";
+import { type ArchiveEntryData, DataType, memoryData, type MemoryData, unwrapTransforms } from "$lib/workspace/data";
 import { isVersionSupported } from "$lib/workspace/jdk";
 import { write as writeMappings } from "$lib/writer/mappings";
 import type {
@@ -117,16 +118,17 @@ export const scripts = writable<ProtoScript[]>([]);
 export const wrapMetadata = (e: Entry): EntryMetadata => {
     const unwrappedData = unwrapTransforms(e.data);
     switch (unwrappedData.type) {
-        case DataType.ZIP: {
-            const zipEntry = (unwrappedData as ZipData).entry;
+        case DataType.ARCHIVE: {
+            const archiveEntry = (unwrappedData as ArchiveEntryData).entry;
 
             return {
                 type: "archive_entry",
-                size: unwrappedData.size,
-                lastModified: unwrappedData.lastModified,
-                uncompressedSize: zipEntry.uncompressedSize,
-                compressionMethod: zipEntry.compressionMethod,
-                crc32: zipEntry.crc32,
+                size: archiveEntry.compressedSize,
+                lastModified: archiveEntry.lastModified,
+                uncompressedSize: archiveEntry.size,
+                compressionMethod: archiveEntry.compressionMethod === CompressionMethod.DEFLATE ? 8 : 0,
+                compressionMethodType: archiveEntry.compressionMethod,
+                crc32: archiveEntry.crc32 ?? 0,
             } as ArchiveEntryMetadata;
         }
     }

@@ -235,6 +235,11 @@ export interface EntryMetadata {
 }
 
 /**
+ * A compression method used for an archive entry.
+ */
+export type CompressionMethod = "none" | "deflate" | "gzip" | "unknown";
+
+/**
  * Metadata for an archive entry unpacked from an archive into the workspace.
  */
 export interface ArchiveEntryMetadata extends EntryMetadata {
@@ -250,8 +255,14 @@ export interface ArchiveEntryMetadata extends EntryMetadata {
      * The compression method of the entry reported by the archive's metadata.
      *
      * This is likely `0` (Stored/no compression) or `8` (Deflate).
+     *
+     * @deprecated Use {@link ArchiveEntryMetadata#compressionMethodType} instead, which is a more descriptive enum type.
      */
     readonly compressionMethod: number;
+    /**
+     * The compression method of the entry reported by the archive's metadata.
+     */
+    readonly compressionMethodType: CompressionMethod;
     /**
      * The CRC value of the archive entry.
      */
