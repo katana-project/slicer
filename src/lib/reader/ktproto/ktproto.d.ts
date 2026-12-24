@@ -975,6 +975,21 @@ export namespace org {
                     /** Type abbreviatedTypeId. */
                     abbreviatedTypeId: number;
 
+                    /** Type richError. */
+                    richError: org.jetbrains.kotlin.metadata.Type.$Properties[];
+
+                    /** Type richErrorId. */
+                    richErrorId: number[];
+
+                    /** Type unionTypeAnnotation. */
+                    unionTypeAnnotation: org.jetbrains.kotlin.metadata.Annotation.$Properties[];
+
+                    /** Type unionAbbreviatedType. */
+                    unionAbbreviatedType?: (org.jetbrains.kotlin.metadata.Type.$Properties|null);
+
+                    /** Type unionAbbreviatedTypeId. */
+                    unionAbbreviatedTypeId: number;
+
                     /** Type flags. */
                     flags: number;
 
@@ -1072,6 +1087,21 @@ export namespace org {
 
                         /** Type abbreviatedTypeId */
                         abbreviatedTypeId?: (number|null);
+
+                        /** Type richError */
+                        richError?: (org.jetbrains.kotlin.metadata.Type.$Properties[]|null);
+
+                        /** Type richErrorId */
+                        richErrorId?: (number[]|null);
+
+                        /** Type unionTypeAnnotation */
+                        unionTypeAnnotation?: (org.jetbrains.kotlin.metadata.Annotation.$Properties[]|null);
+
+                        /** Type unionAbbreviatedType */
+                        unionAbbreviatedType?: (org.jetbrains.kotlin.metadata.Type.$Properties|null);
+
+                        /** Type unionAbbreviatedTypeId */
+                        unionAbbreviatedTypeId?: (number|null);
 
                         /** Type flags */
                         flags?: (number|null);
@@ -3312,7 +3342,10 @@ export namespace org {
                         RETURNS_NOT_NULL = 2,
 
                         /** RETURNS_RESULT_OF value */
-                        RETURNS_RESULT_OF = 3
+                        RETURNS_RESULT_OF = 3,
+
+                        /** RETURNS_PARAMETER value */
+                        RETURNS_PARAMETER = 4
                     }
 
                     /** InvocationKind enum. */

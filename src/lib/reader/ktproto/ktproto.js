@@ -2552,6 +2552,11 @@ export const org = $root.org = (() => {
                      * @property {number|null} [outerTypeId] Type outerTypeId
                      * @property {org.jetbrains.kotlin.metadata.Type.$Properties|null} [abbreviatedType] Type abbreviatedType
                      * @property {number|null} [abbreviatedTypeId] Type abbreviatedTypeId
+                     * @property {Array.<org.jetbrains.kotlin.metadata.Type.$Properties>|null} [richError] Type richError
+                     * @property {Array.<number>|null} [richErrorId] Type richErrorId
+                     * @property {Array.<org.jetbrains.kotlin.metadata.Annotation.$Properties>|null} [unionTypeAnnotation] Type unionTypeAnnotation
+                     * @property {org.jetbrains.kotlin.metadata.Type.$Properties|null} [unionAbbreviatedType] Type unionAbbreviatedType
+                     * @property {number|null} [unionAbbreviatedTypeId] Type unionAbbreviatedTypeId
                      * @property {number|null} [flags] Type flags
                      * @property {Array.<org.jetbrains.kotlin.metadata.Annotation.$Properties>|null} [annotation] Type annotation
                      * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
@@ -2580,6 +2585,9 @@ export const org = $root.org = (() => {
                      */
                     const Type = function (properties) {
                         this.argument = [];
+                        this.richError = [];
+                        this.richErrorId = [];
+                        this.unionTypeAnnotation = [];
                         this.annotation = [];
                         if (properties)
                             for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
@@ -2690,6 +2698,46 @@ export const org = $root.org = (() => {
                      * @instance
                      */
                     Type.prototype.abbreviatedTypeId = 0;
+
+                    /**
+                     * Type richError.
+                     * @member {Array.<org.jetbrains.kotlin.metadata.Type.$Properties>} richError
+                     * @memberof org.jetbrains.kotlin.metadata.Type
+                     * @instance
+                     */
+                    Type.prototype.richError = $util.emptyArray;
+
+                    /**
+                     * Type richErrorId.
+                     * @member {Array.<number>} richErrorId
+                     * @memberof org.jetbrains.kotlin.metadata.Type
+                     * @instance
+                     */
+                    Type.prototype.richErrorId = $util.emptyArray;
+
+                    /**
+                     * Type unionTypeAnnotation.
+                     * @member {Array.<org.jetbrains.kotlin.metadata.Annotation.$Properties>} unionTypeAnnotation
+                     * @memberof org.jetbrains.kotlin.metadata.Type
+                     * @instance
+                     */
+                    Type.prototype.unionTypeAnnotation = $util.emptyArray;
+
+                    /**
+                     * Type unionAbbreviatedType.
+                     * @member {org.jetbrains.kotlin.metadata.Type.$Properties|null|undefined} unionAbbreviatedType
+                     * @memberof org.jetbrains.kotlin.metadata.Type
+                     * @instance
+                     */
+                    Type.prototype.unionAbbreviatedType = null;
+
+                    /**
+                     * Type unionAbbreviatedTypeId.
+                     * @member {number} unionAbbreviatedTypeId
+                     * @memberof org.jetbrains.kotlin.metadata.Type
+                     * @instance
+                     */
+                    Type.prototype.unionAbbreviatedTypeId = 0;
 
                     /**
                      * Type flags.
@@ -2825,6 +2873,48 @@ export const org = $root.org = (() => {
                                     message.abbreviatedTypeId = reader.int32();
                                     continue;
                                 }
+                            case 15: {
+                                    if (wireType !== 2)
+                                        break;
+                                    if (!(message.richError && message.richError.length))
+                                        message.richError = [];
+                                    message.richError.push($root.org.jetbrains.kotlin.metadata.Type.decode(reader, reader.size(), $undefined, _depth + 1));
+                                    continue;
+                                }
+                            case 16: {
+                                    if (wireType === 2) {
+                                        if (!(message.richErrorId && message.richErrorId.length))
+                                            message.richErrorId = [];
+                                        reader.int32s(message.richErrorId);
+                                        continue;
+                                    }
+                                    if (wireType !== 0)
+                                        break;
+                                    if (!(message.richErrorId && message.richErrorId.length))
+                                        message.richErrorId = [];
+                                    message.richErrorId.push(reader.int32());
+                                    continue;
+                                }
+                            case 17: {
+                                    if (wireType !== 2)
+                                        break;
+                                    if (!(message.unionTypeAnnotation && message.unionTypeAnnotation.length))
+                                        message.unionTypeAnnotation = [];
+                                    message.unionTypeAnnotation.push($root.org.jetbrains.kotlin.metadata.Annotation.decode(reader, reader.size(), $undefined, _depth + 1));
+                                    continue;
+                                }
+                            case 18: {
+                                    if (wireType !== 2)
+                                        break;
+                                    message.unionAbbreviatedType = $root.org.jetbrains.kotlin.metadata.Type.decode(reader, reader.size(), $undefined, _depth + 1, message.unionAbbreviatedType);
+                                    continue;
+                                }
+                            case 19: {
+                                    if (wireType !== 0)
+                                        break;
+                                    message.unionAbbreviatedTypeId = reader.int32();
+                                    continue;
+                                }
                             case 1: {
                                     if (wireType !== 0)
                                         break;
@@ -2933,6 +3023,40 @@ export const org = $root.org = (() => {
                         }
                         if (object.abbreviatedTypeId != null)
                             message.abbreviatedTypeId = object.abbreviatedTypeId | 0;
+                        if (object.richError) {
+                            if (!$Array.isArray(object.richError))
+                                throw $TypeError(".org.jetbrains.kotlin.metadata.Type.richError: array expected");
+                            message.richError = $Array(object.richError.length);
+                            for (let i = 0; i < object.richError.length; ++i) {
+                                if (!$util.isObject(object.richError[i]))
+                                    throw $TypeError(".org.jetbrains.kotlin.metadata.Type.richError: object expected");
+                                message.richError[i] = $root.org.jetbrains.kotlin.metadata.Type.fromObject(object.richError[i], _depth + 1);
+                            }
+                        }
+                        if (object.richErrorId) {
+                            if (!$Array.isArray(object.richErrorId))
+                                throw $TypeError(".org.jetbrains.kotlin.metadata.Type.richErrorId: array expected");
+                            message.richErrorId = $Array(object.richErrorId.length);
+                            for (let i = 0; i < object.richErrorId.length; ++i)
+                                message.richErrorId[i] = object.richErrorId[i] | 0;
+                        }
+                        if (object.unionTypeAnnotation) {
+                            if (!$Array.isArray(object.unionTypeAnnotation))
+                                throw $TypeError(".org.jetbrains.kotlin.metadata.Type.unionTypeAnnotation: array expected");
+                            message.unionTypeAnnotation = $Array(object.unionTypeAnnotation.length);
+                            for (let i = 0; i < object.unionTypeAnnotation.length; ++i) {
+                                if (!$util.isObject(object.unionTypeAnnotation[i]))
+                                    throw $TypeError(".org.jetbrains.kotlin.metadata.Type.unionTypeAnnotation: object expected");
+                                message.unionTypeAnnotation[i] = $root.org.jetbrains.kotlin.metadata.Annotation.fromObject(object.unionTypeAnnotation[i], _depth + 1);
+                            }
+                        }
+                        if (object.unionAbbreviatedType != null) {
+                            if (!$util.isObject(object.unionAbbreviatedType))
+                                throw $TypeError(".org.jetbrains.kotlin.metadata.Type.unionAbbreviatedType: object expected");
+                            message.unionAbbreviatedType = $root.org.jetbrains.kotlin.metadata.Type.fromObject(object.unionAbbreviatedType, _depth + 1);
+                        }
+                        if (object.unionAbbreviatedTypeId != null)
+                            message.unionAbbreviatedTypeId = object.unionAbbreviatedTypeId | 0;
                         if (object.flags != null)
                             message.flags = object.flags | 0;
                         if (object.annotation) {
@@ -2967,6 +3091,9 @@ export const org = $root.org = (() => {
                         let object = {};
                         if (options.arrays || options.defaults) {
                             object.argument = [];
+                            object.richError = [];
+                            object.richErrorId = [];
+                            object.unionTypeAnnotation = [];
                             object.annotation = [];
                         }
                         if (options.defaults) {
@@ -2983,6 +3110,8 @@ export const org = $root.org = (() => {
                             object.typeAliasName = 0;
                             object.abbreviatedType = null;
                             object.abbreviatedTypeId = 0;
+                            object.unionAbbreviatedType = null;
+                            object.unionAbbreviatedTypeId = 0;
                         }
                         if (message.flags != null && $Object.hasOwnProperty.call(message, "flags"))
                             object.flags = message.flags;
@@ -3015,6 +3144,25 @@ export const org = $root.org = (() => {
                             object.abbreviatedType = $root.org.jetbrains.kotlin.metadata.Type.toObject(message.abbreviatedType, options, _depth + 1);
                         if (message.abbreviatedTypeId != null && $Object.hasOwnProperty.call(message, "abbreviatedTypeId"))
                             object.abbreviatedTypeId = message.abbreviatedTypeId;
+                        if (message.richError && message.richError.length) {
+                            object.richError = $Array(message.richError.length);
+                            for (let j = 0; j < message.richError.length; ++j)
+                                object.richError[j] = $root.org.jetbrains.kotlin.metadata.Type.toObject(message.richError[j], options, _depth + 1);
+                        }
+                        if (message.richErrorId && message.richErrorId.length) {
+                            object.richErrorId = $Array(message.richErrorId.length);
+                            for (let j = 0; j < message.richErrorId.length; ++j)
+                                object.richErrorId[j] = message.richErrorId[j];
+                        }
+                        if (message.unionTypeAnnotation && message.unionTypeAnnotation.length) {
+                            object.unionTypeAnnotation = $Array(message.unionTypeAnnotation.length);
+                            for (let j = 0; j < message.unionTypeAnnotation.length; ++j)
+                                object.unionTypeAnnotation[j] = $root.org.jetbrains.kotlin.metadata.Annotation.toObject(message.unionTypeAnnotation[j], options, _depth + 1);
+                        }
+                        if (message.unionAbbreviatedType != null && $Object.hasOwnProperty.call(message, "unionAbbreviatedType"))
+                            object.unionAbbreviatedType = $root.org.jetbrains.kotlin.metadata.Type.toObject(message.unionAbbreviatedType, options, _depth + 1);
+                        if (message.unionAbbreviatedTypeId != null && $Object.hasOwnProperty.call(message, "unionAbbreviatedTypeId"))
+                            object.unionAbbreviatedTypeId = message.unionAbbreviatedTypeId;
                         if (message.annotation && message.annotation.length) {
                             object.annotation = $Array(message.annotation.length);
                             for (let j = 0; j < message.annotation.length; ++j)
@@ -9663,6 +9811,10 @@ export const org = $root.org = (() => {
                         case 3:
                             message.effectType = 3;
                             break;
+                        case "RETURNS_PARAMETER":
+                        case 4:
+                            message.effectType = 4;
+                            break;
                         default:
                         }
                         if (object.effectConstructorArgument) {
@@ -9787,6 +9939,7 @@ export const org = $root.org = (() => {
                      * @property {number} CALLS=1 CALLS value
                      * @property {number} RETURNS_NOT_NULL=2 RETURNS_NOT_NULL value
                      * @property {number} RETURNS_RESULT_OF=3 RETURNS_RESULT_OF value
+                     * @property {number} RETURNS_PARAMETER=4 RETURNS_PARAMETER value
                      */
                     Effect.EffectType = (function() {
                         const valuesById = $Object.create(null), values = $Object.create(valuesById);
@@ -9794,6 +9947,7 @@ export const org = $root.org = (() => {
                         values[valuesById[1] = "CALLS"] = 1;
                         values[valuesById[2] = "RETURNS_NOT_NULL"] = 2;
                         values[valuesById[3] = "RETURNS_RESULT_OF"] = 3;
+                        values[valuesById[4] = "RETURNS_PARAMETER"] = 4;
                         return values;
                     })();
 
